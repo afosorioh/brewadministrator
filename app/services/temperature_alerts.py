@@ -19,12 +19,20 @@ class AlertError(RuntimeError):
 
 
 def send_whatsapp_alert(temperature, local_time, env):
+    _send_template(
+        env, env.get("CHILLER_ALERT_TEMPLATE", "alerta_temperatura_chiller"),
+        env.get("CHILLER_ALERT_TEMPLATE_LANG", "es_CO"),
+        (f"{temperature:.1f}", f"{LIMIT_C:.1f}", local_time),
+    )
+
+
+def _send_template(env, template, language, parameters):
     token = env.get("WHATSAPP_ACCESS_TOKEN", "").strip()
     sender = env.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
     version = env.get("WHATSAPP_GRAPH_VERSION", "v23.0").strip()
     recipient = env.get("CHILLER_ALERT_WHATSAPP_TO", "").strip().removeprefix("+")
-    template = env.get("CHILLER_ALERT_TEMPLATE", "alerta_temperatura_chiller").strip()
-    language = env.get("CHILLER_ALERT_TEMPLATE_LANG", "es_CO").strip()
+    template = template.strip()
+    language = language.strip()
     if not (
         token and re.fullmatch(r"[0-9]+", sender)
         and re.fullmatch(r"v[0-9]+\.[0-9]+", version)
@@ -49,7 +57,7 @@ def send_whatsapp_alert(temperature, local_time, env):
                         "type": "body",
                         "parameters": [
                             {"type": "text", "text": value}
-                            for value in (f"{temperature:.1f}", f"{LIMIT_C:.1f}", local_time)
+                            for value in parameters
                         ],
                     }],
                 },
