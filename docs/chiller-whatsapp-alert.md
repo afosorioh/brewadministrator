@@ -58,3 +58,22 @@ sudo journalctl -u brew-chiller-alert.service -n 30 --no-pager
 ```
 
 Para pausar las alertas: `sudo systemctl disable --now brew-chiller-alert.timer`. No es necesario reiniciar `cerveceria.service`.
+
+## Cambios bruscos en los demás controladores
+
+El mismo timer puede detectar inversiones en todos los controladores activos, excluyendo el ID RS-485 1 en cualquier gateway. La temperatura debe cambiar **más de 4 °C** en **hasta 30 minutos**, en sentido contrario a la tendencia anterior. Para establecer la tendencia, compara las medianas de dos bloques previos de 15 minutos (al menos dos muestras por bloque y una diferencia mínima de 0,5 °C). No cruza errores de sensor ni huecos de más de 10 minutos y exige que la lectura final esté vigente. El aviso se guarda por controlador y sentido para no repetir ventanas solapadas. La regla no distingue cambios de setpoint intencionales.
+
+Crea una segunda plantilla de Utilidad en el mismo WhatsApp Business Account. Nombre sugerido: `alerta_cambio_temperatura`, idioma `es_CO`, variables posicionales, sin encabezado variable ni botones:
+
+> Alerta de temperatura: el controlador {{1}} {{2}} {{3}} °C en {{4}} minutos, en sentido contrario a la tendencia previa. Lectura final: {{5}} °C. Hora de la lectura: {{6}} (hora local del portal). Revisa el controlador.
+
+Ejemplos, en orden: `Fermentador 2 (brewery-main-rpi/RS-485 2)`, `subió`, `4.5`, `24.0`, `6.5`, `2026-12-16 14:30:00`.
+
+Tras la aprobación, añade al archivo `/etc/brewadministrator/chiller-alert.env`:
+
+```ini
+TEMPERATURE_REVERSAL_TEMPLATE=alerta_cambio_temperatura
+TEMPERATURE_REVERSAL_TEMPLATE_LANG=es_CO
+```
+
+Usa el mismo destinatario de `CHILLER_ALERT_WHATSAPP_TO`. Si se deja vacío el nombre de la segunda plantilla, el envío de estas alertas permanece desactivado. El servicio lee el archivo en cada ejecución: con el timer ya activo no es necesario reinstalarlo. `--dry-run` evalúa las dos reglas sin enviar mensajes ni cambiar el estado.
