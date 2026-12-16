@@ -1,0 +1,15 @@
+[Unit]
+Description=BrewAdministrator chiller temperature alert
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=andres
+WorkingDirectory=/opt/brewadministrator
+EnvironmentFile=/etc/brewadministrator/chiller-alert.env
+StateDirectory=brew-chiller-alert
+StateDirectoryMode=0700
+ExecStart=/opt/brewadministrator/venv/bin/flask --app run.py check-temperature-alerts
+TimeoutStartSec=45s
+NoNewPrivileges=true
